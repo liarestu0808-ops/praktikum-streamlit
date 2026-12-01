@@ -1,0 +1,13 @@
+[server]
+port = 8503
+headless = false
+
+[browser]
+gatherUsageStats = false
+
+
+[server]
+port = 8504
+
+[theme]
+base = "dark"
