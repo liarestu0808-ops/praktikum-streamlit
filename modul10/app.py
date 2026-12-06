@@ -110,6 +110,13 @@ if kata:
 st.title("Dasbor Penjualan")
 st.caption(f"Praktikum 10 - versi aplikasi {VERSI}")
 
+mode_lingkungan = rahasia("LINGKUNGAN")
+
+if mode_lingkungan == "server":
+  st.info("MODE SERVER — Dijalankan di Streamlit Community Cloud")
+else:
+  st.warning("MODE LOKAL — Dijalankan di perangkat lokal")
+
 if hasil.empty:
     st.warning("Tidak ada data yang cocok dengan filter.")
     st.stop()
