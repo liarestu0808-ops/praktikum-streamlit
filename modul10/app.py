@@ -24,6 +24,15 @@ def rahasia(nama, bawaan=None):
     except (KeyError, FileNotFoundError):
         return bawaan
 
+def ambil_kode_akses():
+  """Kembalikan dict {"admin": ..., "tamu": ...} atau None jika tidak diatur."""
+  try:
+    bagian = st.secrets["kode_akses"]
+    admin_kode = bagian.get("admin") if hasattr(bagian, "get") else bagian["admin"]
+    tamu_kode = bagian.get("tamu") if hasattr(bagian, "get") else bagian["tamu"]
+    return {"admin": admin_kode, "tamu": tamu_kode}
+  except (KeyError, FileNotFoundError, AttributeError):
+    return None
 
 def rupiah(angka):
     return "Rp " + f"{angka:,.0f}".replace(",", ".")
@@ -39,15 +48,28 @@ def siapkan(df):
 def muat_bawaan(path):
     return siapkan(pd.read_csv(path))
 
-
 # 2. Kode akses (opsional): aktif hanya bila KODE_AKSES ada di secrets
-kode_benar = rahasia("KODE_AKSES")
-if kode_benar:
-    kode = st.sidebar.text_input("Kode akses", type="password")
-    if kode != kode_benar:
-        st.title("Dasbor Penjualan")
-        st.info("Masukkan kode akses pada sidebar untuk membuka dasbor.")
-        st.stop()
+daftar_kode = ambil_kode_akses()
+peran = None
+
+if daftar_kode:
+  kode_input = st.sidebar.text_input(
+      "Kode akses", type="password", key="input_kode_akses"
+  )
+  if not kode_input:
+    st.title("Dasbor Penjualan")
+    st.info("Masukkan kode akses pada sidebar untuk membuka dasbor.")
+    st.stop()
+  elif kode_input == daftar_kode.get("admin"):
+    peran = "admin"
+  elif kode_input == daftar_kode.get("tamu"):
+    peran = "tamu"
+  else:
+    st.title("Dasbor Penjualan")
+    st.error("Kode akses salah.")
+    st.stop()
+else:
+  peran = "admin"
 
 # 3. Sumber data: berkas bawaan atau unggahan pengguna
 st.sidebar.header("Pengaturan")
@@ -110,10 +132,11 @@ with kanan:
 
 st.subheader("Data Terfilter")
 st.dataframe(hasil, hide_index=True)
-st.download_button(
-    "Unduh data terfilter (CSV)",
-    data=hasil.to_csv(index=False).encode("utf-8"),
-    file_name="penjualan_terfilter.csv",
-    mime="text/csv",
-)
+if peran == "admin":
+    st.download_button(
+        "Unduh data terfilter (CSV)",
+        data=hasil.to_csv(index=False).encode("utf-8"),
+        file_name="penjualan_terfilter.csv",
+        mime="text/csv",
+    )
 
